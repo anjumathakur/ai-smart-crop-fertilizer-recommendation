@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>AI Crop & Fertilizer Advisor</title><link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+  <main class="shell">
+    <header><p class="eyebrow">MACHINE LEARNING · EXPLAINABLE DEMO</p><h1>Crop & Fertilizer Advisor</h1>
+      <p>Enter soil and climate values to get an illustrative crop suggestion.</p></header>
+    {% with messages = get_flashed_messages(with_categories=true) %}{% for category, message in messages %}
+      <div class="notice">{{ message }}</div>{% endfor %}{% endwith %}
+    <form method="post" action="{{ url_for('recommend') }}" class="panel">
+      <h2>Soil parameters</h2><div class="grid">
+      {% for key, label, unit in [('nitrogen','Nitrogen (N)','kg/ha'),('phosphorus','Phosphorus (P)','kg/ha'),('potassium','Potassium (K)','kg/ha'),('ph','Soil pH','0–14')] %}
+        <label>{{ label }} <span>{{ unit }}</span><input type="number" step="any" name="{{ key }}" value="{{ defaults[key] }}" required></label>
+      {% endfor %}</div>
+      <h2>Climate parameters</h2><div class="grid">
+      {% for key, label, unit in [('temperature','Temperature','°C'),('humidity','Humidity','%'),('rainfall','Rainfall','mm')] %}
+        <label>{{ label }} <span>{{ unit }}</span><input type="number" step="any" name="{{ key }}" value="{{ defaults[key] }}" required></label>
+      {% endfor %}</div>
+      <details><summary>Use live weather (optional)</summary>
+        <p class="hint">Open-Meteo is queried when you submit. Manual climate values are used by default.</p>
+        <div class="grid"><label>Latitude<input type="number" step="any" name="latitude" placeholder="e.g. 28.6"></label>
+        <label>Longitude<input type="number" step="any" name="longitude" placeholder="e.g. 77.2"></label></div>
+        <label class="check"><input type="checkbox" name="use_weather" value="yes"> Replace temperature, humidity and rainfall with live weather values</label>
+      </details>
+      <button type="submit">Get recommendation</button>
+    </form>
+    {% if result %}<section class="panel result"><p class="eyebrow">MODEL OUTPUT</p><h2>Suggested crop: {{ result.crop }}</h2>
+      <p class="confidence">Demo model confidence: {{ '%.1f'|format(result.confidence * 100) }}%</p>
+      {% if result.weather_note %}<p class="hint">Weather source: {{ result.weather_note }}</p>{% endif %}
+      <h3>Why this crop?</h3><ul>{% for item in result.explanations %}<li>{{ item }}</li>{% endfor %}</ul>
+      <p><strong>Most influential model features overall:</strong> {{ result.top_features|join(', ') }}</p>
+      <h3>Fertilizer guidance</h3><ul>{% for item in result.fertilizer %}<li>{{ item }}</li>{% endfor %}</ul>
+      <p class="warning">Demo only: the dataset and nutrient ranges are illustrative. Do not apply fertilizer or make planting decisions from this output alone. Use a local soil test and qualified agricultural advice.</p>
+    </section>{% endif %}
+    <footer>Student portfolio project · Flask + scikit-learn + Open-Meteo</footer>
+  </main>
+</body></html>
